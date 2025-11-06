@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Extrack - Expense Tracker (Pro v2)</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Google Font (Inter) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Load Icons (for UI elements) -->
+    <script type="module" src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.esm.js"></script>
+    <script nomodule src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.js"></script>
+    
+    <!-- 
+      NEW: Load jsPDF library for PDF exporting
+      This is a powerful library that lets us generate PDFs in the browser.
+    -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6; /* A light gray background */
+        }
+        /* Custom styles for the tabs on the login page */
+        .tab-btn {
+            padding: 0.75rem 1rem;
+            width: 50%;
+            text-align: center;
+            font-weight: 500;
+            color: #6b7280; /* gray-500 */
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+        }
+        .tab-btn.active {
+            color: #fbbf24; /* amber-400 */
+            border-bottom-color: #fbbf24; /* amber-400 */
+        }
+        /* Custom styles for the yellow theme */
+        .extrack-yellow {
+            background-color: #fbbf24; /* amber-400 */
+        }
+        .extrack-yellow-text {
+            color: #fbbf24;
+        }
+
+        /* NEW: Toast Notification CSS 
+          This creates the little pop-up message.
+        */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            padding: 1rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            color: white;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            transform: translateX(200%);
+            opacity: 0;
+            transition: all 0.5s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            z-index: 50;
+        }
+        .toast.show {
+            transform: translateX(0);
+            opacity: 1;
+        }
+        .toast.success {
+            background-color: #10B981; /* Emerald 500 */
+        }
+        .toast.error {
+            background-color: #EF4444; /* Red 500 */
+        }
+
+        /* NEW: Editable Budget Card CSS
+          This makes the card look "clickable"
+        */
+        .budget-card {
+            cursor: pointer;
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+        .budget-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.07), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- 
+      =================================
+      LOGIN PAGE (No changes)
+      =================================
+    -->
+    <div id="login-page" class="flex items-center justify-center min-h-screen bg-gray-100">
+        <div class="w-full max-w-md p-8 space-y-6 bg-white rounded-xl shadow-lg">
+            
+            <h2 class="text-3xl font-bold text-center text-gray-900">
+                Welcome to Extrack
+            </h2>
+            <p class="text-center text-gray-600">Secure login to manage your expenses</p>
+
+            <!-- Login / Register Tabs -->
+            <div class="flex border-b">
+                <div id="login-tab-btn" class="tab-btn active">Login</div>
+                <div id="register-tab-btn" class="tab-btn">Register</div>
+            </div>
+
+            <!-- Login Form -->
+            <div id="login-form">
+                <!-- ... (Login form HTML) ... -->
+                <div class="p-4 mb-4 text-sm text-yellow-800 bg-yellow-50 rounded-lg flex items-start">
+                    <!-- Icon for visual aid -->
+                    <ion-icon name="information-circle-outline" class="h-5 w-5 mr-3 flex-shrink-0" style="font-size: 20px;"></ion-icon>
+                    <div>
+                        <span class="font-medium">Login Requirements</span>
+                        <ul class="mt-1.5 list-disc list-inside">
+                            <li>Username must start with a capital letter</li>
+                            <li>Password format: Username + Numbers (e.g., John123)</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <label for="username" class="text-sm font-medium text-gray-700">Username</label>
+                        <input type="text" id="username" name="username" placeholder="Enter username (e.g., John)" class="w-full px-4 py-2 mt-1 text-gray-700 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent">
+                    </div>
+                    <div>
+                        <label for="password" class="text-sm font-medium text-gray-700">Password</label>
+                        <input type="password" id="password" name="password" placeholder="Enter password" class="w-full px-4 py-2 mt-1 text-gray-700 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent">
+                    </div>
+                    <button id="login-btn" class="w-full py-3 font-semibold text-white bg-gray-800 rounded-lg hover:bg-gray-900 transition duration-300">
+                        Login
+                    </button>
+                    <p class="text-xs text-center text-gray-500">Demo credentials: Username: <span class="font-medium">Demo</span>, Password: <span class="font-medium">Demo123</span></p>
+                </div>
+            </div>
+
+            <!-- ... (Register form, same as before) ... -->
+            <div id="register-form" class="hidden">
+                 <p class="text-center text-gray-600 mb-4">Create your new account</p>
+                <div class="space-y-4">
+                    <div>
+                        <label for="reg-username" class="text-sm font-medium text-gray-700">Username</label>
+                        <input type="text" id="reg-username" name="reg-username" placeholder="Choose a username (e.g., John)" class="w-full px-4 py-2 mt-1 text-gray-700 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent">
+                    </div>
+                    <div>
+                        <label for="reg-password" class="text-sm font-medium text-gray-700">Password</label>
+                        <input type="password" id="reg-password" name="reg-password" placeholder="Create a password" class="w-full px-4 py-2 mt-1 text-gray-700 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent">
+                    </div>
+                    <button id="register-btn" class="w-full py-3 font-semibold text-white bg-gray-800 rounded-lg hover:bg-gray-900 transition duration-300">
+                        Register
+                    </button>
+                </div>
+            </div>
+            
+            <p class="text-xs text-center text-gray-500">© Extrack - Manage smarter • Theme: Yellow + Symbol: $</p>
+        </div>
+    </div>
+
+    <!-- 
+      =================================
+      MAIN APPLICATION
+      =================================
+    -->
+    <div id="main-app" class="hidden">
+        
+        <!-- Header (No changes) -->
+        <header class="extrack-yellow shadow-md">
+             <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+                <div class="flex items-center space-x-3">
+                    <div class="flex items-center justify-center w-10 h-10 bg-gray-800 text-amber-400 rounded-full font-bold text-xl">
+                        $
+                    </div>
+                    <div>
+                        <a href="#" class="text-2xl font-bold text-gray-800">Extrack</a>
+                        <p class="text-sm text-gray-700">Expense Tracker - Manage smarter</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-6">
+                    <a href="#" id="nav-dashboard" class="nav-link text-gray-800 font-semibold border-b-2 border-gray-800">Dashboard</a>
+                    <a href="#" id="nav-calculator" class="nav-link text-gray-600 font-semibold hover:text-gray-800">Calculator</a>
+                    <a href="#" class="text-gray-600 font-semibold hover:text-gray-800">About Us</a>
+                    <a href="#" class="text-gray-600 font-semibold hover:text-gray-800">Contact</a>
+                    <a href="#" class="text-gray-600 font-semibold hover:text-gray-800">Terms</a>
+                    <a href="#" id="logout-btn" class="text-gray-600 font-semibold bg-gray-800 text-white px-4 py-2 rounded-lg hover:bg-gray-700">Logout</a>
+                </div>
+            </nav>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="container mx-auto px-6 py-8">
+
+            <!-- 
+              =================================
+              DASHBOARD PAGE CONTENT
+              =================================
+            -->
+            <div id="dashboard-page-content">
+                <h1 class="text-3xl font-bold text-gray-800 mb-2">Dashboard</h1>
+                <p class="text-gray-600 mb-6">Track your spending and view totals.</p>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+                    <!-- Left Column: Add & List Expenses -->
+                    <div class="lg:col-span-2 space-y-6">
+                        
+                        <!-- 
+                          NEW: Updated Summary Cards
+                          The "Remaining" card is now clickable and has a new ID.
+                        -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="bg-white p-6 rounded-lg shadow">
+                                <h3 class="text-sm font-medium text-gray-500">Total Spent</h3>
+                                <p id="total-spent" class="text-3xl font-bold text-gray-800 mt-1">$0.00</p>
+                            </div>
+                            <div id="budget-card" class="bg-white p-6 rounded-lg shadow budget-card" title="Click to edit budget">
+                                <h3 class="text-sm font-medium text-gray-500">Remaining (Budget)</h3>
+                                <p id="remaining-budget" class="text-3xl font-bold text-gray-800 mt-1">$15,000.00</p>
+                                <!-- This is the editable part, hidden by default -->
+                                <div id="budget-edit-form" class="hidden mt-2 space-y-2">
+                                    <div class="flex space-x-2">
+                                        <input type="number" id="budget-input" value="15000" class="w-2/3 px-3 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-amber-400 focus:border-amber-400">
+                                        <select id="budget-currency" class="w-1/3 px-3 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-amber-400 focus:border-amber-400">
+                                            <option>USD</option>
+                                            <option>INR</option>
+                                            <option>EUR</option>
+                                            <option>JPY</option>
+                                        </select>
+                                    </div>
+                                    <button id="budget-save-btn" class="w-full py-2 px-4 font-semibold text-white bg-gray-800 rounded-lg hover:bg-gray-900 transition duration-300">Save</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Add Expense Form -->
+                        <div class="bg-white p-6 rounded-lg shadow">
+                            <div class="flex justify-between items-center mb-4">
+                                <h2 class="text-xl font-semibold text-gray-800">Add Expense</h2>
+                            </div>
+                            <form id="expense-form" class="space-y-4">
+                                <div>
+                                    <label for="expense-title" class="block text-sm font-medium text-gray-700">Expense Title</label>
+                                    <input type="text" id="expense-title" placeholder="e.g., Groceries" class="mt-1 block w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-amber-400 focus:border-amber-400" required>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <div>
+                                        <label for="expense-amount" class="block text-sm font-medium text-gray-700">Amount</label>
+                                        <input type="number" id="expense-amount" placeholder="0.00" class="mt-1 block w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-amber-400 focus:border-amber-400" step="0.01" min="0.01" required>
+                                    </div>
+                                    <div>
+                                        <label for="expense-currency" class="block text-sm font-medium text-gray-700">Currency</label>
+                                        <select id="expense-currency" class="mt-1 block w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-amber-400 focus:border-amber-400">
+                                            <option>USD</option>
+                                            <option>INR</option>
+                                            <option>EUR</option>
+                                            <option>JPY</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="expense-category" class="block text-sm font-medium text-gray-700">Category</label>
+                                        <input type="text" id="expense-category" placeholder="e.g., Food" class="mt-1 block w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-amber-400 focus:border-amber-400" required>
+                                    </div>
+                                </div>
+                                <button type="submit" id="add-expense-btn" class="w-full py-3 px-4 font-semibold text-white bg-gray-800 rounded-lg hover:bg-gray-900 transition duration-300">
+                                    Add Expense
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Expenses List -->
+                        <div class="bg-white p-6 rounded-lg shadow">
+                            <!-- 
+                              NEW: "Download Report" button added
+                            -->
+                            <div class="flex justify-between items-center mb-4">
+                                <h2 class="text-xl font-semibold text-gray-800">Expenses</h2>
+                                <button id="download-pdf-btn" class="flex items-center px-4 py-2 text-sm font-medium text-white bg-gray-800 rounded-lg hover:bg-gray-900 transition duration-300">
+                                    <ion-icon name="download-outline" class="mr-2"></ion-icon>
+                                    Download Report
+                                </button>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full">
+                                    <thead>
+                                        <tr class="border-b">
+                                            <th class="text-left font-medium text-gray-500 p-3">Title</th>
+                                            <th class="text-left font-medium text-gray-500 p-3">Category</th>
+                                            <th class="text-left font-medium text-gray-500 p-3">Amount</th>
+                                            <th class="text-left font-medium text-gray-500 p-3">Date</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="expense-list">
+                                        <!-- Expenses will be added here by JavaScript -->
+                                        <tr id="no-expenses-row">
+                                            <td colspan="4" class="text-center text-gray-500 p-6">
+                                                No expenses yet. Add your first expense above.
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Right Column (No changes) -->
+                    <div class="lg:col-span-1 space-y-6">
+                        
+                        <!-- Quick Chat (AI-like) -->
+                        <div class="bg-white p-6 rounded-lg shadow">
+                            <h2 class="text-xl font-semibold text-gray-800 mb-4">Quick Chat (EzBot)</h2>
+                            <div id="chat-window" class="bg-gray-50 p-4 rounded-lg h-48 mb-4 overflow-y-auto">
+                                <p class="text-gray-700">
+                                    <span class="font-bold text-amber-500">EzBot:</span> Hello! I'm EzBot. Ask me a question about this page, like "how do I add an expense?"
+                                </p>
+                            </div>
+                            <div class="space-y-2">
+                                <input type="text" id="chat-input" placeholder="Ask a question..." class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-amber-400 focus:border-amber-400">
+                                <button id="chat-send-btn" class="w-full py-2 px-4 font-semibold text-white bg-gray-800 rounded-lg hover:bg-gray-900 transition duration-300">
+                                    Send
+                                </button>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-2 text-center">AI Financial Assistant - Ask me anything about money management.</p>
+                        </div>
+
+                        <!-- Quick Calculator -->
+                        <div class="bg-white p-6 rounded-lg shadow">
+                            <h2 class="text-xl font-semibold text-gray-800 mb-4">Quick Calculator</h2>
+                            <div class="space-y-4">
+                                <input type="number" id="quick-val-a" placeholder="Value A" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-amber-400 focus:border-amber-400">
+                                <input type="number" id="quick-val-b" placeholder="Value B" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-amber-400 focus:border-amber-400">
+                                <button id="quick-add-btn" class="w-full py-2 px-4 font-semibold text-white bg-gray-800 rounded-lg hover:bg-gray-900 transition duration-300">
+                                    Add
+                                </button>
+                                <p class="text-lg font-bold text-gray-800">Result: <span id="quick-result">0</span></p>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- 
+              =================================
+              CALCULATOR PAGE CONTENT (No changes)
+              =================================
+            -->
+            <div id="calculator-page-content" class="hidden">
+                 <h1 class="text-3xl font-bold text-gray-800 mb-2">Advanced Calculator</h1>
+                <p class="text-gray-600 mb-6">Basic math & currency conversion</p>
+                
+                <div class="w-full max-w-2xl mx-auto bg-white p-8 rounded-lg shadow">
+                    <form id="advanced-calc-form" class="space-y-4">
+                        <div>
+                            <label for="calc-num1" class="block text-sm font-medium text-gray-700">Number 1</label>
+                            <input type="number" id="calc-num1" class="mt-1 block w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-amber-400 focus:border-amber-400">
+                        </div>
+                        <div>
+                            <label for="calc-num2" class="block text-sm font-medium text-gray-700">Number 2</label>
+                            <input type="number" id="calc-num2" class="mt-1 block w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-amber-400 focus:border-amber-400">
+                        </div>
+                        <div>
+                            <label for="calc-op" class="block text-sm font-medium text-gray-700">Operation</label>
+                            <select id="calc-op" class="mt-1 block w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-amber-400 focus:border-amber-400">
+                                <option value="add">Add (+)</option>
+                                <option value="subtract">Subtract (-)</option>
+                                <option value="multiply">Multiply (*)</option>
+                                <option value="divide">Divide (/)</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="w-full py-3 px-4 font-semibold text-white bg-gray-800 rounded-lg hover:bg-gray-900 transition duration-300">
+                            Compute
+                        </button>
+                    </form>
+
+                    <div class="mt-6 border-t pt-6">
+                        <p class="text-lg font-bold text-gray-800">Answer: <span id="advanced-result" class="text-amber-500">---</span></p>
+                    </div>
+
+                    <!-- Currency Conversion -->
+                    <div class="mt-6 border-t pt-6">
+                        <p class="text-gray-600 mb-4">You can convert between currencies below using fixed demo rates.</p>
+                        <div class="flex items-center space-x-4">
+                            <input type="number" id="convert-amount" value="1" class="block w-1/4 px-3 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-amber-400 focus:border-amber-400">
+                            <select id="convert-from" class="block w-1/4 px-3 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-amber-400 focus:border-amber-400">
+                                <option value="USD">USD</option>
+                                <option value="INR">INR</option>
+                                <option value="EUR">EUR</option>
+                                <option value="JPY">JPY</option>
+                            </select>
+                            <span class="text-gray-600">to</span>
+                            <select id="convert-to" class="block w-1/4 px-3 py-2 bg-gray-50 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-amber-400 focus:border-amber-400">
+                                <option value="USD">USD</Ooption>
+                                <option value="INR" selected>INR</option>
+                                <option value="EUR">EUR</option>
+                                <option value="JPY">JPY</option>
+                            </select>
+                            <button id="convert-btn" class="w-auto py-2 px-4 font-semibold text-white bg-gray-800 rounded-lg hover:bg-gray-900 transition duration-300">
+                                Convert
+                            </button>
+                        </div>
+                        <p class="mt-4 text-lg font-bold text-gray-800">Converted: <span id="converted-result" class="text-amber-500">---</span></p>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+
+        <!-- Footer (No changes) -->
+        <footer class="text-center py-6 mt-10 border-t border-gray-200">
+            <p class="text-sm text-gray-500">© Extrack - Manage smarter • Theme: Yellow + Symbol: $</D</C></p>
+        </footer>
+
+    </div>
+
+    <!-- 
+      NEW: Toast Notification HTML 
+      This is the container for the pop-up message.
+    -->
+    <div id="toast" class="toast">
+        <span id="toast-message"></span>
+    </div>
+
+
+    <!-- 
+      =================================
+      JAVASCRIPT LOGIC (HEAVILY UPDATED)
+      =================================
+    -->
+    <script>
+        // NEW: This line is required for jsPDF to work
+        const { jsPDF } = window.jspdf;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // --- API URL ---
+            const API_URL = 'http://localhost:8080/api';
+
+            // --- ALL PAGE ELEMENTS ---
+            const loginPage = document.getElementById('login-page');
+            const mainApp = document.getElementById('main-app');
+            
+            // Login Page Elements
+            const loginTabBtn = document.getElementById('login-tab-btn');
+            const registerTabBtn = document.getElementById('register-tab-btn');
+            const loginForm = document.getElementById('login-form');
+            const registerForm = document.getElementById('register-form');
+            const loginBtn = document.getElementById('login-btn');
+            const logoutBtn = document.getElementById('logout-btn');
+
+            // Main App Page Navigation
+            const navDashboard = document.getElementById('nav-dashboard');
+            const navCalculator = document.getElementById('nav-calculator');
+            const dashboardPageContent = document.getElementById('dashboard-page-content');
+            const calculatorPageContent = document.getElementById('calculator-page-content');
+            const navLinks = document.querySelectorAll('.nav-link');
+
+            // Dashboard Elements
+            const expenseForm = document.getElementById('expense-form');
+            const addExpenseBtn = document.getElementById('add-expense-btn');
+            const expenseList = document.getElementById('expense-list');
+            const noExpensesRow = document.getElementById('no-expenses-row');
+            const totalSpentEl = document.getElementById('total-spent');
+            const remainingBudgetEl = document.getElementById('remaining-budget');
+            
+            // NEW: Budget Card Elements
+            const budgetCard = document.getElementById('budget-card');
+            const budgetEditForm = document.getElementById('budget-edit-form');
+            const budgetInput = document.getElementById('budget-input');
+            const budgetCurrency = document.getElementById('budget-currency');
+            const budgetSaveBtn = document.getElementById('budget-save-btn');
+
+            // NEW: PDF Download Button
+            const downloadPdfBtn = document.getElementById('download-pdf-btn');
+
+            // NEW: Toast Elements
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toast-message');
+
+            // Chatbot Elements
+            const chatWindow = document.getElementById('chat-window');
+            const chatInput = document.getElementById('chat-input');
+            const chatSendBtn = document.getElementById('chat-send-btn');
+
+            // Quick Calculator
+            const quickValA = document.getElementById('quick-val-a');
+            const quickValB = document.getElementById('quick-val-b');
+            const quickAddBtn = document.getElementById('quick-add-btn');
+            const quickResult = document.getElementById('quick-result');
+
+            // Advanced Calculator
+            const advancedCalcForm = document.getElementById('advanced-calc-form');
+            const advancedResult = document.getElementById('advanced-result');
+
+            // Currency Converter
+            const convertBtn = document.getElementById('convert-btn');
+            const convertedResult = document.getElementById('converted-result');
+            const convertAmount = document.getElementById('convert-amount');
+            const convertFrom = document.getElementById('convert-from');
+            const convertTo = document.getElementById('convert-to');
+
+            // --- STATE (GLOBAL VARIABLES) ---
+            let expenses = []; // Local cache of expenses from server
+            let userBudget = 15000;
+            let userCurrency = 'USD'; // Default budget currency
+
+            // Demo rates, now including INR
+            const demoRates = {
+                USD: 1,
+                INR: 83.50, // More specific rate
+                EUR: 0.92,
+                JPY: 147.5
+            };
+
+            // --- NEW: Toast Notification Function ---
+            function showToast(message, type = 'success') {
+                toastMessage.textContent = message;
+                toast.className = `toast ${type} show`; // Add type and 'show' class
+
+                // Hide after 3 seconds
+                setTimeout(() => {
+                    toast.className = `toast ${type}`; // Remove 'show' class
+                }, 3000);
+            }
+
+            // --- PAGE NAVIGATION LOGIC (Same as before) ---
+            function showPage(pageId) {
+                dashboardPageContent.classList.add('hidden');
+                calculatorPageContent.classList.add('hidden');
+                navLinks.forEach(link => {
+                    link.classList.remove('border-gray-800', 'text-gray-800');
+                    link.classList.add('text-gray-600');
+                });
+                
+                if (pageId === 'dashboard') {
+                    dashboardPageContent.classList.remove('hidden');
+                    navDashboard.classList.add('border-gray-800', 'text-gray-800');
+                    navDashboard.classList.remove('text-gray-600');
+                } else if (pageId === 'calculator') {
+                    calculatorPageContent.classList.remove('hidden');
+                    navCalculator.classList.add('border-gray-800', 'text-gray-800');
+                    navCalculator.classList.remove('text-gray-600');
+                }
+            }
+
+            // Login/Register Tab switching
+            loginTabBtn.addEventListener('click', () => {
+                loginForm.classList.remove('hidden');
+                registerForm.classList.add('hidden');
+                loginTabBtn.classList.add('active');
+                registerTabBtn.classList.remove('active');
+            });
+
+            registerTabBtn.addEventListener('click', () => {
+                loginForm.classList.add('hidden');
+                registerForm.classList.remove('hidden');
+                loginTabBtn.classList.remove('active');
+                registerTabBtn.classList.add('active');
+            });
+
+            // Login action - NOW WITH DATA LOADING
+            loginBtn.addEventListener('click', () => {
+                loginPage.classList.add('hidden');
+                mainApp.classList.remove('hidden');
+                showPage('dashboard'); // Show dashboard by default
+                loadExpenses(); // Load expenses from server
+            });
+
+            // Logout action - NOW CLEARS DATA
+            logoutBtn.addEventListener('click', () => {
+                loginPage.classList.remove('hidden');
+                mainApp.classList.add('hidden');
+                expenses = [];
+                userBudget = 15000; // Reset budget on logout
+                userCurrency = 'USD';
+                renderExpenses();
+                updateSummary();
+            });
+
+            // Main navigation
+            navDashboard.addEventListener('click', (e) => { e.preventDefault(); showPage('dashboard'); });
+            navCalculator.addEventListener('click', (e) => { e.preventDefault(); showPage('calculator'); });
+
+            // --- DASHBOARD LOGIC (HEAVILY UPDATED) ---
+
+            // NEW: Helper function to format currency
+            function formatCurrency(amount, currency) {
+                try {
+                    return new Intl.NumberFormat('en-US', {
+                        style: 'currency',
+                        currency: currency,
+                        minimumFractionDigits: 2
+                    }).format(amount);
+                } catch (e) {
+                    // Fallback for less common currencies
+                    return `${currency} ${amount.toFixed(2)}`;
+                }
+            }
+
+            // NEW: Helper function to convert any amount to the user's chosen budget currency
+            function convertToUserCurrency(amount, fromCurrency) {
+                const rateFrom = demoRates[fromCurrency] || 1; // Get rate of the expense currency
+                const rateTo = demoRates[userCurrency] || 1;   // Get rate of the user's budget currency
+                
+                // 1. Convert expense to USD (base currency)
+                const amountInUSD = amount / rateFrom;
+                // 2. Convert from USD to the user's budget currency
+                return amountInUSD * rateTo;
+            }
+
+            // UPDATED: updateSummary now converts all currencies
+            function updateSummary() {
+                // 1. Calculate total spent in the user's chosen currency
+                const totalSpent = expenses.reduce((acc, exp) => {
+                    return acc + convertToUserCurrency(exp.amount, exp.currency);
+                }, 0);
+                
+                // 2. Calculate remaining
+                const remaining = userBudget - totalSpent;
+
+                // 3. Format and display
+                totalSpentEl.textContent = formatCurrency(totalSpent, userCurrency);
+                remainingBudgetEl.textContent = formatCurrency(remaining, userCurrency);
+                
+                // Also update the hidden budget form
+                budgetInput.value = userBudget;
+                budgetCurrency.value = userCurrency;
+            }
+
+            // UPDATED: renderExpenses now adds a date
+            function renderExpenses() {
+                expenseList.innerHTML = '';
+                
+                if (expenses.length === 0) {
+                    noExpensesRow.classList.remove('hidden');
+                } else {
+                    noExpensesRow.classList.add('hidden');
+                }
+                
+                // Render each expense
+                expenses.forEach((exp) => {
+                    const row = document.createElement('tr');
+                    row.className = 'border-b';
+                    
+                    const formattedAmount = formatCurrency(exp.amount, exp.currency);
+                    
+                    // Add a simple date (today's date) for the PDF
+                    const date = new Date().toLocaleDateString('en-US');
+
+                    row.innerHTML = `
+                        <td class="p-3">${exp.title}</td>
+                        <td class="p-3">${exp.category}</td>
+                        <td class="p-3">${formattedAmount}</td>
+                        <td class="p-3">${date}</td>
+                    `;
+                    expenseList.appendChild(row);
+                });
+            }
+
+            // UPDATED: loadExpenses now shows a toast on error
+            async function loadExpenses() {
+                try {
+                    const response = await fetch(`${API_URL}/expenses`);
+                    if (!response.ok) {
+                        throw new Error(`Server error: ${response.status}`);
+                    }
+                    const data = await response.json();
+                    expenses = data;
+                    renderExpenses();
+                    updateSummary();
+                } catch (error) {
+                    console.error('Failed to load expenses:', error);
+                    showToast('Could not load expenses. Is the server running?', 'error');
+                }
+            }
+
+            // UPDATED: Submit form now shows loading state and toasts
+            expenseForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                
+                // 1. Get data from form
+                const title = document.getElementById('expense-title').value.trim();
+                const amount = parseFloat(document.getElementById('expense-amount').value);
+                const category = document.getElementById('expense-category').value.trim();
+                const currency = document.getElementById('expense-currency').value;
+                
+                // 2. Simple validation
+                if (!title || !category || !(amount > 0)) {
+                    showToast('Please fill in all fields with valid data.', 'error');
+                    return;
+                }
+
+                // 3. Set loading state
+                addExpenseBtn.disabled = true;
+                addExpenseBtn.textContent = 'Adding...';
+
+                const newExpense = { title, amount, category, currency };
+
+                try {
+                    // 4. Send it to the Java server
+                    const response = await fetch(`${API_URL}/expenses`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', },
+                        body: JSON.stringify(newExpense),
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`Server error: ${response.status}`);
+                    }
+
+                    // 5. Success!
+                    const savedExpense = await response.json();
+                    expenses.push(savedExpense);
+                    renderExpenses();
+                    updateSummary();
+                    expenseForm.reset();
+                    showToast('Expense added successfully!', 'success');
+
+                } catch (error) {
+                    console.error('Failed to save expense:', error);
+                    showToast('Failed to save expense. Server may be down.', 'error');
+                } finally {
+                    // 6. Reset loading state
+                    addExpenseBtn.disabled = false;
+                    addExpenseBtn.textContent = 'Add Expense';
+                }
+            });
+
+            // --- NEW: Editable Budget Logic ---
+            budgetCard.addEventListener('click', () => {
+                // Show the edit form, hide the display text
+                remainingBudgetEl.classList.add('hidden');
+                budgetEditForm.classList.remove('hidden');
+                budgetInput.focus();
+            });
+
+            budgetSaveBtn.addEventListener('click', (e) => {
+                e.stopPropagation(); // Stop the click from bubbling up to the card
+                
+                const newBudget = parseFloat(budgetInput.value);
+                const newCurrency = budgetCurrency.value;
+
+                if (newBudget > 0) {
+                    userBudget = newBudget;
+                    userCurrency = newCurrency;
+                    updateSummary(); // Re-calculate and re-display everything
+                    
+                    // Hide the edit form, show the display text
+                    remainingBudgetEl.classList.remove('hidden');
+                    budgetEditForm.classList.add('hidden');
+                    showToast('Budget updated!', 'success');
+                } else {
+                    showToast('Budget must be a positive number.', 'error');
+                }
+            });
+
+            // --- NEW: PDF Download Logic ---
+            downloadPdfBtn.addEventListener('click', () => {
+                const doc = new jsPDF();
+
+                // 1. Set Title
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(20);
+                doc.text('Expense Report', 105, 22, { align: 'center' });
+
+                // 2. Add Summary
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(12);
+                doc.text(`Report Generated: ${new Date().toLocaleString()}`, 14, 35);
+                
+                const totalSpent = totalSpentEl.textContent;
+                const remaining = remainingBudgetEl.textContent;
+                const budget = formatCurrency(userBudget, userCurrency);
+
+                doc.setFont('helvetica', 'bold');
+                doc.text('Summary:', 14, 45);
+                doc.autoTable({
+                    startY: 50,
+                    theme: 'grid',
+                    head: [['Budget', 'Total Spent', 'Remaining']],
+                    body: [[budget, totalSpent, remaining]],
+                });
+
+                // 3. Add Expense Table
+                doc.setFont('helvetica', 'bold');
+                doc.text('All Expenses:', 14, doc.autoTable.previous.finalY + 15);
+
+                const tableBody = expenses.map(exp => {
+                    return [
+                        exp.title,
+                        exp.category,
+                        formatCurrency(exp.amount, exp.currency),
+                        new Date().toLocaleDateString('en-US') // Use the same simple date
+                    ];
+                });
+
+                doc.autoTable({
+                    startY: doc.autoTable.previous.finalY + 20,
+                    theme: 'striped',
+                    head: [['Title', 'Category', 'Amount', 'Date']],
+                    body: tableBody,
+                });
+
+                // 4. Add Footer
+                const pageCount = doc.internal.getNumberOfPages();
+                for(var i = 1; i <= pageCount; i++) {
+                    doc.setPage(i);
+                    doc.setFontSize(10);
+                    doc.text(`Page ${i} of ${pageCount}`, 105, 285, { align: 'center' });
+                }
+
+                // 5. Save the file
+                doc.save(`Extrack_Report_${new Date().toISOString().split('T')[0]}.pdf`);
+                showToast('Report downloaded!', 'success');
+            });
+
+            
+            // --- CHATBOT LOGIC (No changes) ---
+            function addMessageToChat(message, sender) {
+                const messageEl = document.createElement('p');
+                messageEl.classList.add('text-gray-700', 'mb-2');
+                
+                if (sender === 'user') {
+                    messageEl.innerHTML = `<span class="font-bold text-gray-800">You:</span> ${message}`;
+                } else {
+                    messageEl.innerHTML = `<span class="font-bold text-amber-500">EzBot:</span> ${message}`;
+                }
+                
+                chatWindow.appendChild(messageEl);
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+            }
+
+            function getBotResponse(query) {
+                switch(query) {
+                    case 'hello':
+                    case 'hi':
+                        return 'Hi there! How can I help you?';
+                    case 'what is this page':
+                    case 'help':
+                        return 'This is your financial dashboard. You can add expenses, see your totals, and use the calculators.';
+                    case 'how do i add an expense':
+                    case 'add expense':
+                        return "Use the 'Add Expense' form on the left. Fill in all the fields and click the 'Add Expense' button.";
+                    case 'what is extrack':
+                        return 'Extrack is your personal expense tracker, designed to help you manage smarter!';
+                    default:
+                        return "Sorry, I'm just a simple bot. I can only answer basic questions about this page, like 'how do I add an expense?'";
+                }
+            }
+
+            function handleChatSubmit() {
+                const query = chatInput.value.trim();
+                if (query === '') return;
+
+                const userQuery = query.toLowerCase();
+                addMessageToChat(query, 'user');
+                chatInput.value = '';
+
+                setTimeout(() => {
+                    const botResponse = getBotResponse(userQuery);
+                    addMessageToChat(botResponse, 'bot');
+                }, 500);
+            }
+
+            chatSendBtn.addEventListener('click', handleChatSubmit);
+            chatInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    handleChatSubmit();
+                }
+            });
+
+
+            // --- CALCULATOR LOGIC (UPDATED to use new rates) ---
+            quickAddBtn.addEventListener('click', () => {
+                const a = parseFloat(quickValA.value) || 0;
+                const b = parseFloat(quickValB.value) || 0;
+                quickResult.textContent = a + b;
+            });
+
+            advancedCalcForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const num1 = parseFloat(document.getElementById('calc-num1').value);
+                const num2 = parseFloat(document.getElementById('calc-num2').value);
+                const op = document.getElementById('calc-op').value;
+                let result = 0;
+
+                if (isNaN(num1) || isNaN(num2)) {
+                    advancedResult.textContent = 'Error';
+                    return;
+                }
+
+                switch(op) {
+                    case 'add': result = num1 + num2; break;
+                    case 'subtract': result = num1 - num2; break;
+                    case 'multiply': result = num1 * num2; break;
+                    case 'divide': result = (num2 === 0 ? 'Infinity' : num1 / num2); break;
+                }
+                advancedResult.textContent = result;
+            });
+
+            convertBtn.addEventListener('click', () => {
+                const amount = parseFloat(convertAmount.value) || 0;
+                const from = convertFrom.value;
+                const to = convertTo.value;
+
+                if (amount === 0) {
+                    convertedResult.textContent = '0';
+                    return;
+                }
+                
+                // Get the 'to' rate and 'from' rate
+                const rateFrom = demoRates[from] || 1;
+                const rateTo = demoRates[to] || 1;
+
+                // Convert 'from' amount to USD first, then to the target currency
+                const amountInUSD = amount / rateFrom;
+                const convertedAmount = amountInUSD * rateTo;
+                
+                convertedResult.textContent = `${convertedAmount.toFixed(2)} ${to}`;
+            });
+
+        });
+    </script>
+
+</body>
+</html>
